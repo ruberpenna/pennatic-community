@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Models\FeedSource;
 use App\Models\Post;
 use App\Models\User;
+use App\Support\ApiFeeds;
 use App\Support\FeedReader;
 use App\Support\PostContent;
 use App\Support\ShopLink;
@@ -66,12 +67,18 @@ class FetchNews extends Command
 
     private function fetch(FeedSource $source, User $bot): int
     {
-        $response = Http::timeout(20)
-            ->withUserAgent('PennaNewsBot/1.0 (+'.config('app.url').')')
-            ->get($source->url)
-            ->throw();
+        if ($source->format !== 'rss') {
+            $items = ApiFeeds::items($source->format, $source->url);
+        } else {
+            $response = Http::timeout(20)
+                ->withUserAgent('PennaNewsBot/1.0 (+'.config('app.url').')')
+                ->get($source->url)
+                ->throw();
 
-        $items = array_slice(FeedReader::parse($response->body()), 0, $source->max_items);
+            $items = FeedReader::parse($response->body());
+        }
+
+        $items = array_slice($items, 0, $source->max_items);
         $posted = 0;
         $pagesRead = 0;
 
@@ -134,13 +141,14 @@ class FetchNews extends Command
     }
 
     /**
-     * @param  array{summary: string, link: string}  $item
+     * @param  array{summary: string, link: string, html?: string}  $item  html: body built by ApiFeeds
      */
     public static function content(array $item, string $sourceName, ?string $shopLink = null): string
     {
         $summary = Str::limit($item['summary'], self::SUMMARY_LENGTH, '…');
 
         $html = ($summary !== '' ? '<div>'.e($summary).'</div><div><br></div>' : '')
+            .($item['html'] ?? '')
             .($shopLink ? '<div><a href="'.e($shopLink).'">🛒 '.e(__('Go to the shop')).'</a></div>' : '')
             .'<div><a href="'.e($item['link']).'">'.e(__('Read the original').' · '.$sourceName).'</a></div>';
 

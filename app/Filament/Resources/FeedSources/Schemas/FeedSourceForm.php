@@ -4,10 +4,12 @@ namespace App\Filament\Resources\FeedSources\Schemas;
 
 use App\Models\Board;
 use App\Models\FeedSource;
+use App\Support\ApiFeeds;
 use App\Support\ShopLink;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 
 class FeedSourceForm
@@ -25,8 +27,21 @@ class FeedSourceForm
                     ->label(__('Subject'))
                     ->helperText(__('Added to every post from this source, e.g. "Economy". It is also added to the board\'s subject filter. Leave empty for none.'))
                     ->maxLength(30),
+                Select::make('format')
+                    ->label(__('Format'))
+                    ->options(['rss' => __('RSS/Atom')] + ApiFeeds::options())
+                    ->default('rss')
+                    ->required()
+                    ->selectablePlaceholder(false)
+                    ->live()
+                    ->afterStateUpdated(function (?string $state, Set $set) {
+                        if ($url = ApiFeeds::defaultUrl((string) $state)) {
+                            $set('url', $url);
+                        }
+                    })
+                    ->helperText(__('Other than RSS, these read a public API; choosing one fills in its address.')),
                 TextInput::make('url')
-                    ->label(__('RSS/Atom address'))
+                    ->label(__('Address'))
                     ->url()
                     ->rule('starts_with:http://,https://')
                     ->required()

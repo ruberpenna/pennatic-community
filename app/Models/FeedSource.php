@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Database\Factories\FeedSourceFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -10,7 +11,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class FeedSource extends Model
 {
-    /** @use HasFactory<\Database\Factories\FeedSourceFactory> */
+    /** @use HasFactory<FeedSourceFactory> */
     use HasFactory;
 
     /**
@@ -21,6 +22,7 @@ class FeedSource extends Model
         'name',
         'subject',
         'url',
+        'format',
         'is_active',
         'max_items',
         'fetch_interval_hours',

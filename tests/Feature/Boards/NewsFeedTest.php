@@ -179,6 +179,87 @@ class NewsFeedTest extends TestCase
         Sleep::assertSleptTimes(2);
     }
 
+    public function test_epic_free_games_are_posted_once_per_promotion(): void
+    {
+        $game = fn (string $id, string $title, int $percent) => [
+            'id' => $id,
+            'title' => $title,
+            'productSlug' => null,
+            'offerMappings' => [['pageSlug' => "{$id}-slug"]],
+            'price' => ['totalPrice' => ['originalPrice' => 20400]],
+            'promotions' => ['promotionalOffers' => [['promotionalOffers' => [[
+                'startDate' => '2026-11-12T16:00:00.000Z',
+                'endDate' => '2026-11-19T16:00:00.000Z',
+                'discountSetting' => ['discountPercentage' => $percent],
+            ]]]]],
+        ];
+
+        Http::fake(['*' => Http::response(['data' => ['Catalog' => ['searchStore' => ['elements' => [
+            $game('free1', 'Knightica', 0),
+            $game('sale1', '반값 게임', 50),
+            ['id' => 'none', 'title' => '예정 게임', 'promotions' => null],
+        ]]]]])]);
+
+        $source = FeedSource::factory()->create(['format' => 'epic_free_games', 'name' => '에픽 무료']);
+
+        $this->artisan('news:fetch')->assertSuccessful();
+        $this->travel(1)->days();
+        $this->artisan('news:fetch')->assertSuccessful();
+
+        $post = Post::where('board_id', $source->board_id)->sole();
+        $this->assertSame('[무료] Knightica (~11/20)', $post->title);
+        $this->assertStringContainsString('2026-11-20 01:00까지 무료', $post->content);
+        $this->assertStringContainsString('정가 20,400원', $post->content);
+        $this->assertStringContainsString('href="https://store.epicgames.com/ko/p/free1-slug"', $post->content);
+    }
+
+    public function test_steam_specials_are_posted_when_the_list_changes(): void
+    {
+        $special = fn (int $id, string $name) => [
+            'id' => $id, 'name' => $name, 'discount_percent' => 75,
+            'original_price' => 2700000, 'final_price' => 675000, 'discount_expiration' => 1795366800,
+        ];
+
+        Http::fakeSequence()
+            ->push(['specials' => ['items' => [$special(227300, 'Euro Truck Simulator 2')]]])
+            ->push(['specials' => ['items' => [$special(227300, 'Euro Truck Simulator 2')]]])
+            ->push(['specials' => ['items' => [$special(227300, 'Euro Truck Simulator 2'), $special(10, 'Counter-Strike')]]]);
+
+        $source = FeedSource::factory()->create(['format' => 'steam_specials']);
+
+        foreach (range(1, 3) as $day) {
+            $this->artisan('news:fetch')->assertSuccessful();
+            $this->travel(1)->days();
+        }
+
+        $posts = Post::where('board_id', $source->board_id)->orderBy('id')->get();
+        $this->assertCount(2, $posts);
+        $this->assertStringContainsString('75% 할인 · 6,750원 (정가 27,000원)', $posts[0]->content);
+        $this->assertStringContainsString('href="https://store.steampowered.com/app/227300/"', $posts[0]->content);
+        $this->assertStringEndsWith('(2개)', $posts[1]->title);
+    }
+
+    public function test_exchange_rates_are_posted_once_per_business_day_with_the_change(): void
+    {
+        Http::fake(['api.frankfurter.dev/*' => Http::response(['base' => 'KRW', 'rates' => [
+            '2026-11-13' => ['USD' => 0.00074787, 'JPY' => 0.11966, 'EUR' => 0.00067668, 'CNY' => 0.0049897, 'GBP' => 0.00056543],
+            '2026-11-12' => ['USD' => 0.00075, 'JPY' => 0.11966, 'EUR' => 0.00067, 'CNY' => 0.005, 'GBP' => 0.00056],
+        ]])]);
+
+        $source = FeedSource::factory()->create(['format' => 'exchange_rates', 'url' => 'https://api.frankfurter.dev/v1/']);
+
+        $this->artisan('news:fetch')->assertSuccessful();
+        $this->travel(1)->days();
+        $this->artisan('news:fetch')->assertSuccessful();
+
+        $post = Post::where('board_id', $source->board_id)->sole();
+        $this->assertSame('11/13 환율', $post->title);
+        $this->assertStringContainsString('1 USD = 1,337.13원 ▲3.80', $post->content);
+        $this->assertStringContainsString('100 JPY = 835.70원 -', $post->content);
+        $this->assertStringContainsString('1 EUR = 1,477.80원 ▼14.73', $post->content);
+        Http::assertSent(fn ($request) => str_contains($request->url(), 'base=KRW') && str_contains($request->url(), '..?'));
+    }
+
     public function test_sources_without_a_parser_never_read_item_pages(): void
     {
         Http::fake(['*' => Http::response(self::RSS)]);
