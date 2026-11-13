@@ -130,6 +130,22 @@ class NewsFeedTest extends TestCase
         $this->assertFalse($hourly->refresh()->last_fetched_at->isSameMinute(now()));
     }
 
+    public function test_daily_run_catches_up_on_sources_missed_at_eight(): void
+    {
+        Http::fake(['*' => Http::response(self::RSS)]);
+        $this->travelTo(now()->setTime(11, 0));
+
+        $done = FeedSource::factory()->create(['last_fetched_at' => now()->setTime(8, 0, 30)]);
+        $missed = FeedSource::factory()->create(['last_fetched_at' => now()->subDay()->setTime(8, 0)]);
+
+        $this->artisan('news:fetch')->assertSuccessful();
+
+        $this->assertTrue($done->refresh()->last_fetched_at->eq(now()->setTime(8, 0, 30)));
+        $this->assertTrue($missed->refresh()->last_fetched_at->isSameMinute(now()));
+        $this->assertSame(2, Post::where('board_id', $missed->board_id)->count());
+        $this->assertSame(0, Post::where('board_id', $done->board_id)->count());
+    }
+
     public function test_shop_link_is_taken_from_the_post_page(): void
     {
         Sleep::fake();

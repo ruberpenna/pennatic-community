@@ -27,8 +27,11 @@ class FeedSource extends Model
         'shop_link_parser',
     ];
 
-    /** Choices for fetch_interval_hours; null means once a day at 08:00. */
+    /** Choices for fetch_interval_hours; null means once a day at DAILY_AT. */
     public const INTERVALS = [1, 2, 3, 6, 12];
+
+    /** When daily sources are fetched; later hourly runs catch up on any that were missed. */
+    public const DAILY_AT = '08:00';
 
     /**
      * @param  Builder<FeedSource>  $query
@@ -44,6 +47,17 @@ class FeedSource extends Model
     public function scopeFrequent(Builder $query): void
     {
         $query->where('is_active', true)->whereNotNull('fetch_interval_hours');
+    }
+
+    /**
+     * Sources not fetched since today's DAILY_AT, e.g. because the DB server was down at that time.
+     *
+     * @param  Builder<FeedSource>  $query
+     */
+    public function scopeNotFetchedToday(Builder $query): void
+    {
+        $query->where(fn (Builder $query) => $query->whereNull('last_fetched_at')
+            ->orWhere('last_fetched_at', '<', today()->setTimeFromTimeString(self::DAILY_AT)));
     }
 
     /**

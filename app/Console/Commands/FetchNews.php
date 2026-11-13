@@ -25,7 +25,7 @@ class FetchNews extends Command
 {
     protected $signature = 'news:fetch
         {--source= : Only this feed source id}
-        {--frequent : Sources with a fetch interval whose interval has passed (instead of the daily ones)}';
+        {--frequent : Sources with a fetch interval whose interval has passed (instead of the daily ones not yet fetched today)}';
 
     protected $description = 'Post new RSS/Atom items to their boards';
 
@@ -41,7 +41,8 @@ class FetchNews extends Command
         $sources = match (true) {
             (bool) $this->option('source') => FeedSource::with('board')->whereKey($this->option('source'))->get(),
             (bool) $this->option('frequent') => FeedSource::with('board')->frequent()->get()->filter->isDue(),
-            default => FeedSource::with('board')->daily()->get(),
+            // Daily sources not yet fetched today; the hourly catch-up runs pick up any missed at 08:00.
+            default => FeedSource::with('board')->daily()->notFetchedToday()->get(),
         };
 
         $bot = self::bot();
