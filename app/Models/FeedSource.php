@@ -27,7 +27,7 @@ class FeedSource extends Model
         'shop_link_parser',
     ];
 
-    /** Choices for fetch_interval_hours; null means once a day at 07:00. */
+    /** Choices for fetch_interval_hours; null means once a day at 08:00. */
     public const INTERVALS = [1, 2, 3, 6, 12];
 
     /**
