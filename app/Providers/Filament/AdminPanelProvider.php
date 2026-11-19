@@ -33,6 +33,7 @@ class AdminPanelProvider extends PanelProvider
             ->id('admin')
             ->path('admin')
             ->brandName(fn () => config('app.name').' '.__('Admin'))
+            ->favicon('/favicon.svg')
             ->colors([
                 'primary' => Color::Zinc,
             ])
