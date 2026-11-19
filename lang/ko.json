@@ -631,5 +631,6 @@
     "Steam specials :date (:count games)": "스팀 특가 :date (:count개)",
     ":amount :currency = :won won": ":amount :currency = :won원",
     "Exchange rates :date": ":date 환율",
-    "European Central Bank reference rates on :date, converted to won. Bank rates differ slightly.": ":date 유럽중앙은행 기준환율을 원화로 환산한 값입니다. 은행 고시 환율과는 조금 다를 수 있습니다."
+    "European Central Bank reference rates on :date, converted to won. Bank rates differ slightly.": ":date 유럽중앙은행 기준환율을 원화로 환산한 값입니다. 은행 고시 환율과는 조금 다를 수 있습니다.",
+    "YouTube channel": "유튜브 채널"
 }

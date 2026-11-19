@@ -7,6 +7,7 @@ use App\Models\FeedSource;
 use App\Models\Post;
 use App\Models\User;
 use App\Support\FeedReader;
+use App\Support\VideoEmbed;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Sleep;
@@ -258,6 +259,51 @@ class NewsFeedTest extends TestCase
         $this->assertStringContainsString('100 JPY = 835.70원 -', $post->content);
         $this->assertStringContainsString('1 EUR = 1,477.80원 ▼14.73', $post->content);
         Http::assertSent(fn ($request) => str_contains($request->url(), 'base=KRW') && str_contains($request->url(), '..?'));
+    }
+
+    public function test_youtube_channel_uploads_are_posted_with_a_player(): void
+    {
+        config(['services.youtube.key' => 'test-key']);
+        $video = fn (string $id, string $title) => ['snippet' => [
+            'title' => $title,
+            'description' => "첫 줄\n\n둘째 줄",
+            'resourceId' => ['kind' => 'youtube#video', 'videoId' => $id],
+        ]];
+
+        Http::fake(['www.googleapis.com/*' => Http::response(['items' => [
+            $video('JSNWATwglBY', '룸메이트 월드컵'),
+            $video('kFcDFTYSz-w', 'Private video'),
+            $video('BUqaX1A5FFY', '말하지 말라고!'),
+        ]])]);
+
+        $source = FeedSource::factory()->create([
+            'format' => 'youtube_channel',
+            'name' => '침착맨',
+            'url' => 'https://www.youtube.com/channel/UCUj6rrhMTR9pipbAWBAMvUQ',
+        ]);
+
+        $this->artisan('news:fetch')->assertSuccessful();
+
+        $posts = Post::where('board_id', $source->board_id)->orderBy('id')->get();
+        $this->assertSame(['말하지 말라고!', '룸메이트 월드컵'], $posts->pluck('title')->all());
+        $this->assertStringContainsString('첫 줄 둘째 줄', $posts[1]->content);
+        $this->assertStringContainsString('youtube-nocookie.com/embed/JSNWATwglBY', VideoEmbed::render($posts[1]->content));
+
+        Http::assertSent(fn ($request) => str_contains($request->url(), 'playlistId=UUUj6rrhMTR9pipbAWBAMvUQ')
+            && $request->hasHeader('X-Goog-Api-Key', 'test-key')
+            && ! str_contains($request->url(), 'test-key'));
+    }
+
+    public function test_youtube_channel_without_an_api_key_records_the_error(): void
+    {
+        config(['services.youtube.key' => null]);
+        Http::fake();
+        $source = FeedSource::factory()->create(['format' => 'youtube_channel', 'url' => 'https://www.youtube.com/channel/UCUj6rrhMTR9pipbAWBAMvUQ']);
+
+        $this->artisan('news:fetch')->assertFailed();
+
+        $this->assertStringContainsString('YOUTUBE_API_KEY', $source->refresh()->last_error);
+        Http::assertNothingSent();
     }
 
     public function test_sources_without_a_parser_never_read_item_pages(): void

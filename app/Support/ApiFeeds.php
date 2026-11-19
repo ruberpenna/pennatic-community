@@ -31,6 +31,12 @@ class ApiFeeds
             'label' => 'Exchange rates (ECB)',
             'url' => 'https://api.frankfurter.dev/v1/',
         ],
+        // YouTube Data API v3 (needs YOUTUBE_API_KEY); the address is the channel page with its UC... id.
+        // The channel RSS (/feeds/videos.xml) is not used: YouTube's robots.txt disallows it.
+        'youtube_channel' => [
+            'label' => 'YouTube channel',
+            'url' => 'https://www.youtube.com/channel/',
+        ],
     ];
 
     /** Currencies shown in the exchange-rate post, with the amount quoted (100 yen, as Korean banks do). */
@@ -58,17 +64,20 @@ class ApiFeeds
             'epic_free_games' => self::epicFreeGames(self::get($url)),
             'steam_specials' => self::steamSpecials(self::get($url)),
             'exchange_rates' => self::exchangeRates($url),
+            'youtube_channel' => self::youtubeChannel($url),
             default => throw new \InvalidArgumentException("Unknown feed format: {$format}"),
         };
     }
 
     /**
+     * @param  array<string, string>  $headers
      * @return array<mixed>
      */
-    private static function get(string $url): array
+    private static function get(string $url, array $headers = []): array
     {
         return Http::timeout(20)
             ->withUserAgent('PennaNewsBot/1.0 (+'.config('app.url').')')
+            ->withHeaders($headers)
             ->get($url)
             ->throw()
             ->json() ?? throw new \RuntimeException('Not a JSON response.');
@@ -213,5 +222,58 @@ class ApiFeeds
             'summary' => __('European Central Bank reference rates on :date, converted to won. Bank rates differ slightly.', ['date' => $day->format('Y-m-d')]),
             'html' => '<ul>'.$list.'</ul>',
         ]];
+    }
+
+    /**
+     * The channel's latest uploads, one post per video. The video link in the post is shown as a
+     * player when the post is displayed (VideoEmbed).
+     *
+     * @return list<array{guid: string, title: string, link: string, summary: string, html: string}>
+     */
+    public static function youtubeChannel(string $channelUrl): array
+    {
+        if (! preg_match('~(UC[A-Za-z0-9_-]{22})~', $channelUrl, $m)) {
+            throw new \InvalidArgumentException('The address must be a channel page with its id, e.g. https://www.youtube.com/channel/UC...');
+        }
+
+        $key = config('services.youtube.key') ?: throw new \RuntimeException('YOUTUBE_API_KEY is not set.');
+
+        // Every channel's uploads playlist is its id with UC replaced by UU.
+        $data = self::get('https://www.googleapis.com/youtube/v3/playlistItems?'.http_build_query([
+            'part' => 'snippet',
+            'playlistId' => 'UU'.substr($m[1], 2),
+            'maxResults' => 20,
+        ]), ['X-Goog-Api-Key' => $key]);
+
+        return self::youtubeItemsFrom($data);
+    }
+
+    /**
+     * @param  array<mixed>  $data  playlistItems response
+     * @return list<array{guid: string, title: string, link: string, summary: string, html: string}>
+     */
+    public static function youtubeItemsFrom(array $data): array
+    {
+        $items = [];
+
+        foreach ($data['items'] ?? [] as $item) {
+            $id = $item['snippet']['resourceId']['videoId'] ?? '';
+            $title = trim($item['snippet']['title'] ?? '');
+
+            // Private and deleted videos stay in the playlist without a usable title.
+            if (! preg_match('~^[A-Za-z0-9_-]{11}$~', $id) || in_array($title, ['', 'Private video', 'Deleted video'], true)) {
+                continue;
+            }
+
+            $items[] = [
+                'guid' => 'yt:'.$id,
+                'title' => $title,
+                'link' => 'https://www.youtube.com/watch?v='.$id,
+                'summary' => trim(preg_replace('/\s+/u', ' ', $item['snippet']['description'] ?? '')),
+                'html' => '',
+            ];
+        }
+
+        return $items;
     }
 }

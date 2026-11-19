@@ -24,6 +24,11 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
+    // YouTube Data API v3, for feed sources in the "YouTube channel" format.
+    'youtube' => [
+        'key' => env('YOUTUBE_API_KEY'),
+    ],
+
     'resend' => [
         'key' => env('RESEND_KEY'),
     ],
