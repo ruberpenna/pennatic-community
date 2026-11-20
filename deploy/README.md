@@ -1,6 +1,6 @@
 # Penna 운영 서버 (Windows)
 
-도메인: `https://myhome.pennatic.info` (Cloudflare 프록시 사용)
+도메인: `https://comm.pennatic.info` (Cloudflare 프록시 사용)
 
 ```
 인터넷 → Cloudflare → 공유기(80/443) → Nginx Proxy Manager(HTTPS, 192.168.0.33)
