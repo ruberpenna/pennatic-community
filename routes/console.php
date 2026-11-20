@@ -9,7 +9,8 @@ use Illuminate\Support\Facades\Schedule;
 // fetched today, so the later hourly runs only catch up when 08:00 was missed (e.g. DB server off).
 Schedule::command('news:fetch')->hourly()->between(FeedSource::DAILY_AT, '23:59')->withoutOverlapping();
 
-// Feed sources with an interval (e.g. hot deals every hour): checked hourly, each runs when its interval has passed.
-Schedule::command('news:fetch --frequent')->hourlyAt(5)->withoutOverlapping();
+// Feed sources with an interval (e.g. humor every 10 minutes, hot deals every hour): checked every
+// 5 minutes, each runs when its interval has passed.
+Schedule::command('news:fetch --frequent')->everyFiveMinutes()->withoutOverlapping();
 
 Schedule::command('posts:prune-images')->dailyAt('04:15');

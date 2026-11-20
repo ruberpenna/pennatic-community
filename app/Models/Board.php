@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Database\Factories\BoardFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -10,7 +11,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Board extends Model
 {
-    /** @use HasFactory<\Database\Factories\BoardFactory> */
+    /** @use HasFactory<BoardFactory> */
     use HasFactory;
 
     public const DEFAULT_ICON = 'chat-bubble-left-right';
@@ -33,6 +34,7 @@ class Board extends Model
         'code-bracket' => 'Development',
         'shopping-bag' => 'Market',
         'heart' => 'Hobbies',
+        'face-smile' => 'Humor',
     ];
 
     /**

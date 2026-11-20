@@ -28,9 +28,9 @@ class FeedSourcesTable
                     ->label(__('Subject'))
                     ->badge()
                     ->placeholder('-'),
-                TextColumn::make('fetch_interval_hours')
+                TextColumn::make('fetch_interval_minutes')
                     ->label(__('Fetch interval'))
-                    ->formatStateUsing(fn (?int $state) => $state ? __('Every :hours hour(s)', ['hours' => $state]) : __('Daily at 08:00'))
+                    ->formatStateUsing(fn (?int $state) => FeedSource::intervalLabel($state))
                     ->placeholder(__('Daily at 08:00')),
                 TextColumn::make('items_count')
                     ->label(__('Posted'))

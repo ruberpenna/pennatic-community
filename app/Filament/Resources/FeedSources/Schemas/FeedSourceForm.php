@@ -27,6 +27,10 @@ class FeedSourceForm
                     ->label(__('Subject'))
                     ->helperText(__('Added to every post from this source, e.g. "Economy". It is also added to the board\'s subject filter. Leave empty for none.'))
                     ->maxLength(30),
+                TextInput::make('categories')
+                    ->label(__('Categories to keep'))
+                    ->helperText(__('Only feed items in these categories are posted, comma-separated, e.g. "Humor, Original humor". Leave empty to post everything.'))
+                    ->maxLength(200),
                 Select::make('format')
                     ->label(__('Format'))
                     ->options(['rss' => __('RSS/Atom')] + ApiFeeds::options())
@@ -52,17 +56,17 @@ class FeedSourceForm
                     ->required(),
                 TextInput::make('max_items')
                     ->label(__('Items per run'))
-                    ->helperText(__('Only the newest items, up to this number, are posted each day.'))
+                    ->helperText(__('Only the newest items, up to this number, are posted each run.'))
                     ->numeric()
                     ->minValue(1)
                     ->maxValue(50)
                     ->default(15)
                     ->required(),
-                Select::make('fetch_interval_hours')
+                Select::make('fetch_interval_minutes')
                     ->label(__('Fetch interval'))
-                    ->options(collect(FeedSource::INTERVALS)->mapWithKeys(fn (int $hours) => [$hours => __('Every :hours hour(s)', ['hours' => $hours])]))
+                    ->options(collect(FeedSource::INTERVALS)->mapWithKeys(fn (int $minutes) => [$minutes => FeedSource::intervalLabel($minutes)]))
                     ->placeholder(__('Daily at 08:00'))
-                    ->helperText(__('Use a short interval for fast-moving sources such as hot deals.')),
+                    ->helperText(__('Use a short interval for fast-moving sources such as hot deals or humor boards.')),
                 Select::make('shop_link_parser')
                     ->label(__('Shop link'))
                     ->options(ShopLink::options())

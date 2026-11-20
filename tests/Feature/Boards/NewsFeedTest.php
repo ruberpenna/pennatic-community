@@ -111,11 +111,11 @@ class NewsFeedTest extends TestCase
         $this->travelTo(now()->setTime(10, 5));
 
         $daily = FeedSource::factory()->create();
-        $hourly = FeedSource::factory()->create(['fetch_interval_hours' => 1, 'last_fetched_at' => now()->subMinutes(58)]);
-        $sixHours = FeedSource::factory()->create(['fetch_interval_hours' => 6, 'last_fetched_at' => now()->subHours(2)]);
-        $never = FeedSource::factory()->create(['fetch_interval_hours' => 3]);
+        $hourly = FeedSource::factory()->create(['fetch_interval_minutes' => 60, 'last_fetched_at' => now()->subMinutes(58)]);
+        $sixHours = FeedSource::factory()->create(['fetch_interval_minutes' => 360, 'last_fetched_at' => now()->subHours(2)]);
+        $never = FeedSource::factory()->create(['fetch_interval_minutes' => 180]);
 
-        // Hourly tick: only due frequent sources (58 min ago counts thanks to the slack; never-fetched is due).
+        // Frequent tick: only due frequent sources (58 min ago counts thanks to the slack; never-fetched is due).
         $this->artisan('news:fetch --frequent')->assertSuccessful();
 
         $this->assertNull($daily->refresh()->last_fetched_at);
@@ -129,6 +129,46 @@ class NewsFeedTest extends TestCase
 
         $this->assertNotNull($daily->refresh()->last_fetched_at);
         $this->assertFalse($hourly->refresh()->last_fetched_at->isSameMinute(now()));
+    }
+
+    public function test_ten_minute_source_runs_every_other_five_minute_tick(): void
+    {
+        Http::fake(['*' => Http::response(self::RSS)]);
+        $this->travelTo(now()->setTime(15, 0, 20));
+        $source = FeedSource::factory()->create(['fetch_interval_minutes' => 10]);
+
+        $this->artisan('news:fetch --frequent')->assertSuccessful();
+        $first = $source->refresh()->last_fetched_at;
+
+        $this->travelTo(now()->setTime(15, 5, 0));
+        $this->artisan('news:fetch --frequent')->assertSuccessful();
+        $this->assertTrue($source->refresh()->last_fetched_at->eq($first));
+
+        $this->travelTo(now()->setTime(15, 10, 0));
+        $this->artisan('news:fetch --frequent')->assertSuccessful();
+        $this->assertTrue($source->refresh()->last_fetched_at->isSameMinute(now()));
+    }
+
+    public function test_only_items_in_the_chosen_categories_are_posted(): void
+    {
+        $item = fn (int $n, string $category) => "<item><title>글 {$n}</title><link>https://bbs.example.test/read/{$n}</link>"
+            ."<category>{$category}</category><description><![CDATA[<img src=\"https://img.example.test/{$n}.webp\">]]></description></item>";
+        $rss = '<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>유게</title>'
+            .$item(5, '유머').$item(4, '잡담').$item(3, '자작유머').$item(2, '유머').$item(1, '게임')
+            .'</channel></rss>';
+        Http::fake(['*' => Http::response($rss)]);
+
+        $this->assertSame(['유머'], FeedReader::parse($rss)[0]['categories']);
+
+        $source = FeedSource::factory()->create(['categories' => '유머, 자작유머', 'max_items' => 2]);
+
+        $this->artisan('news:fetch')->assertSuccessful();
+
+        // The newest two humor items, oldest first; chat and game posts are skipped.
+        $this->assertSame(['글 3', '글 5'], Post::orderBy('id')->pluck('title')->all());
+
+        $this->artisan("news:fetch --source={$source->id}")->assertSuccessful();
+        $this->assertSame(2, Post::count()); // still the newest two: nothing new to post
     }
 
     public function test_daily_run_catches_up_on_sources_missed_at_eight(): void

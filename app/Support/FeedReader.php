@@ -11,7 +11,7 @@ use SimpleXMLElement;
 class FeedReader
 {
     /**
-     * @return list<array{guid: string, title: string, link: string, summary: string, published_at: ?Carbon}>
+     * @return list<array{guid: string, title: string, link: string, summary: string, published_at: ?Carbon, categories: list<string>}>
      */
     public static function parse(string $xml): array
     {
@@ -35,6 +35,7 @@ class FeedReader
                     link: (string) $item->link,
                     summary: (string) $item->description,
                     date: (string) $item->pubDate,
+                    categories: array_map('strval', iterator_to_array($item->category, false)),
                 );
             }
         } elseif ($feed->getName() === 'feed') {
@@ -53,6 +54,7 @@ class FeedReader
                     link: $link,
                     summary: (string) ($entry->summary ?: $entry->content),
                     date: (string) ($entry->published ?: $entry->updated),
+                    categories: array_map(fn ($category) => (string) $category['term'], iterator_to_array($entry->category, false)),
                 );
             }
         } else {
@@ -63,9 +65,10 @@ class FeedReader
     }
 
     /**
-     * @return array{guid: string, title: string, link: string, summary: string, published_at: ?Carbon}
+     * @param  list<string>  $categories
+     * @return array{guid: string, title: string, link: string, summary: string, published_at: ?Carbon, categories: list<string>}
      */
-    private static function item(string $guid, string $title, string $link, string $summary, string $date): array
+    private static function item(string $guid, string $title, string $link, string $summary, string $date, array $categories = []): array
     {
         $link = trim($link);
 
@@ -76,6 +79,7 @@ class FeedReader
             'link' => preg_match('~^https?://~i', $link) ? $link : '',
             'summary' => self::text($summary),
             'published_at' => self::date($date),
+            'categories' => array_values(array_filter(array_map(self::text(...), $categories))),
         ];
     }
 

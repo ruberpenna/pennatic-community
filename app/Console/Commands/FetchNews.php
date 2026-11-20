@@ -78,7 +78,11 @@ class FetchNews extends Command
             $items = FeedReader::parse($response->body());
         }
 
-        $items = array_slice($items, 0, $source->max_items);
+        if ($categories = $source->categoryList()) {
+            $items = array_filter($items, fn (array $item) => array_intersect($item['categories'] ?? [], $categories) !== []);
+        }
+
+        $items = array_slice(array_values($items), 0, $source->max_items);
         $posted = 0;
         $pagesRead = 0;
 
