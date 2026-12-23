@@ -3,6 +3,7 @@
 namespace Tests\Feature\Boards;
 
 use App\Console\Commands\FetchNews;
+use App\Models\Comment;
 use App\Models\FeedSource;
 use App\Models\Post;
 use App\Models\User;
@@ -185,6 +186,45 @@ class NewsFeedTest extends TestCase
         $this->assertTrue($missed->refresh()->last_fetched_at->isSameMinute(now()));
         $this->assertSame(2, Post::where('board_id', $missed->board_id)->count());
         $this->assertSame(0, Post::where('board_id', $done->board_id)->count());
+    }
+
+    public function test_old_posts_are_pruned_unless_someone_reacted(): void
+    {
+        $source = FeedSource::factory()->create(['keep_days' => 30]);
+        $forever = FeedSource::factory()->create();
+        $user = User::factory()->create();
+
+        $make = function (FeedSource $source, int $daysOld): Post {
+            $post = Post::factory()->create(['board_id' => $source->board_id]);
+            $post->forceFill(['created_at' => now()->subDays($daysOld)])->save();
+            $source->items()->create(['guid_hash' => hash('sha256', (string) $post->id), 'post_id' => $post->id]);
+
+            return $post;
+        };
+
+        $old = $make($source, 31);
+        $recent = $make($source, 29);
+        $pinned = $make($source, 31);
+        $pinned->forceFill(['is_pinned' => true])->save();
+        $commented = $make($source, 31);
+        Comment::factory()->create(['post_id' => $commented->id]);
+        $voted = $make($source, 31);
+        $vote = $voted->votes()->make();
+        $vote->forceFill(['user_id' => $user->id, 'value' => 1])->save();
+        $other = $make($forever, 400);
+        $byMember = Post::factory()->create(['board_id' => $source->board_id]);
+        $byMember->forceFill(['created_at' => now()->subDays(400)])->save();
+
+        $this->artisan('posts:prune-feeds --dry-run')->assertSuccessful();
+        $this->assertNotSoftDeleted($old);
+
+        $this->artisan('posts:prune-feeds')->assertSuccessful();
+
+        $this->assertSoftDeleted($old);
+        foreach ([$recent, $pinned, $commented, $voted, $other, $byMember] as $post) {
+            $this->assertNotSoftDeleted($post);
+        }
+        $this->assertNotNull($source->items()->where('post_id', $old->id)->first()); // never posted again
     }
 
     public function test_shop_link_is_taken_from_the_post_page(): void

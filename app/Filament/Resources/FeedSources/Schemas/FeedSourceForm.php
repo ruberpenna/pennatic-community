@@ -67,6 +67,13 @@ class FeedSourceForm
                     ->options(collect(FeedSource::INTERVALS)->mapWithKeys(fn (int $minutes) => [$minutes => FeedSource::intervalLabel($minutes)]))
                     ->placeholder(__('Daily at 08:00'))
                     ->helperText(__('Use a short interval for fast-moving sources such as hot deals or humor boards.')),
+                TextInput::make('keep_days')
+                    ->label(__('Days to keep posts'))
+                    ->helperText(__('Older posts from this source are deleted every night, except pinned ones and those with comments or votes. Leave empty to keep them all.'))
+                    ->numeric()
+                    ->integer()
+                    ->minValue(1)
+                    ->maxValue(3650),
                 Select::make('shop_link_parser')
                     ->label(__('Shop link'))
                     ->options(ShopLink::options())

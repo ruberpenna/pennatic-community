@@ -27,6 +27,7 @@ class FeedSource extends Model
         'is_active',
         'max_items',
         'fetch_interval_minutes',
+        'keep_days',
         'shop_link_parser',
     ];
 
@@ -101,6 +102,7 @@ class FeedSource extends Model
             'is_active' => 'boolean',
             'max_items' => 'integer',
             'fetch_interval_minutes' => 'integer',
+            'keep_days' => 'integer',
             'last_fetched_at' => 'datetime',
         ];
     }

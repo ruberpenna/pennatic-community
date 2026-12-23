@@ -1,4 +1,4 @@
-# Penna backup: database dump + uploaded files.
+# Penna backup: database dump + uploaded files + php.ini.
 # Runs daily from Task Scheduler (see deploy\register-backup-task.ps1 and deploy\README.md).
 #   Manual run: powershell -ExecutionPolicy Bypass -File G:\penna\deploy\backup.ps1
 param(
@@ -46,6 +46,12 @@ try {
         }
     }
     Write-Log "Files copied: $filesDir"
+
+    # php.ini lives outside the repo (G:\php was wiped by accident on 2026-12-20).
+    $configDir = Join-Path $BackupDir 'config'
+    New-Item -ItemType Directory -Force $configDir | Out-Null
+    Copy-Item (Join-Path (Split-Path $Php -Parent) 'php.ini') $configDir -Force
+    Write-Log "php.ini copied: $configDir"
 
     # 3. Remove old DB dumps (always keep the newest 7)
     $old = Get-ChildItem $dbDir -Filter '*.sql.gz' | Sort-Object LastWriteTime -Descending |

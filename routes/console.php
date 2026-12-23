@@ -14,3 +14,6 @@ Schedule::command('news:fetch')->hourly()->between(FeedSource::DAILY_AT, '23:59'
 Schedule::command('news:fetch --frequent')->everyFiveMinutes()->withoutOverlapping();
 
 Schedule::command('posts:prune-images')->dailyAt('04:15');
+
+// After the 04:30 backup, so the last dump still has the posts.
+Schedule::command('posts:prune-feeds')->dailyAt('05:00')->withoutOverlapping();

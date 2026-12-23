@@ -11,7 +11,7 @@
 | 항목 | 위치 / 값 |
 |---|---|
 | 운영 코드 | `G:\penna` (GitHub `ruberpenna/pennatic-community`의 clone) |
-| 개발 코드 | `G:\pennticComm` |
+| 개발 코드 | `G:\pennaticComm` |
 | PHP / Composer | `G:\php\php-8.4.27`, `G:\php\composer.bat` |
 | nginx | `G:\nginx\nginx-1.29.1` (설정은 `deploy\nginx.conf`가 복사됨, 원본은 `conf\nginx.conf.orig`) |
 | 서비스 | `penna-php-1`, `penna-php-2`, `penna-nginx` (NSSM, 자동 시작) |
@@ -89,6 +89,7 @@ G:\penna\deploy\update.bat
 |---|---|
 | DB | `G:\penna_backups\db\penna_날짜_시간.sql.gz` (30일 보관, 최소 최근 7개는 항상 유지) |
 | 업로드 파일 | `G:\penna_backups\files\private`(첨부파일), `files\public`(프로필·본문 이미지) — 바뀐 파일만 복사 |
+| PHP 설정 | `G:\penna_backups\config\php.ini` |
 | 두 번째 사본 | `D:\OneDrive\DEV\penna_backup\auto` (다른 디스크 + OneDrive 동기화) |
 | 기록 | `G:\penna\storage\logs\backup.log` |
 
@@ -101,3 +102,5 @@ G:\penna\deploy\update.bat
 2. DB: `php artisan db:restore-sql G:\penna_backups\db\penna_….sql.gz` (백업에 있는 테이블을 모두 교체합니다)
 3. 파일: `G:\penna_backups\files\private`, `files\public`을 `G:\penna\storage\app\` 아래로 복사
 4. `php artisan up`
+
+`G:\php`가 지워졌을 때: windows.php.net에서 같은 버전의 NTS x64 zip을 받아 `G:\php\php-8.4.27`에 풀고, 백업한 `php.ini`를 넣습니다. `G:\php\composer.phar`(getcomposer.org)와 `G:\php\extras\ssl\cacert.pem`(curl.se)도 받은 뒤 `penna-php-1`, `penna-php-2` 서비스를 재시작합니다.
