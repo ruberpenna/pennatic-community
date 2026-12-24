@@ -227,6 +227,55 @@ class NewsFeedTest extends TestCase
         $this->assertNotNull($source->items()->where('post_id', $old->id)->first()); // never posted again
     }
 
+    public function test_trashed_feed_posts_are_removed_for_good_after_thirty_days(): void
+    {
+        $source = FeedSource::factory()->create(['keep_days' => 30]);
+        $forever = FeedSource::factory()->create();
+
+        $make = function (FeedSource $source, int $daysInTrash, bool $fromFeed = true): Post {
+            $post = Post::factory()->create(['board_id' => $source->board_id]);
+            if ($fromFeed) {
+                $source->items()->create(['guid_hash' => hash('sha256', (string) $post->id), 'post_id' => $post->id]);
+            }
+            $post->forceFill(['deleted_at' => now()->subDays($daysInTrash)])->save();
+
+            return $post;
+        };
+
+        $old = $make($source, 31);
+        $recent = $make($source, 29);
+        $commented = $make($source, 31);
+        Comment::factory()->create(['post_id' => $commented->id])->delete();
+        $other = $make($forever, 400);
+        $byMember = $make($source, 400, fromFeed: false);
+
+        $this->artisan('posts:prune-feeds --dry-run')->assertSuccessful();
+        $this->assertSoftDeleted($old);
+
+        $this->artisan('posts:prune-feeds')->assertSuccessful();
+
+        $this->assertModelMissing($old);
+        foreach ([$recent, $commented, $other, $byMember] as $post) {
+            $this->assertSoftDeleted($post);
+        }
+        // The record of the item stays, so it is never posted again.
+        $this->assertTrue($source->items()->where('guid_hash', hash('sha256', (string) $old->id))->whereNull('post_id')->exists());
+    }
+
+    public function test_items_with_a_blocked_word_in_the_title_are_not_posted(): void
+    {
+        $item = fn (int $n, string $title) => "<item><title>{$title}</title><link>https://bbs.example.test/read/{$n}</link></item>";
+        Http::fake(['*' => Http::response('<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>유게</title>'
+            .$item(5, '약혐) 벌레').$item(4, '고양이').$item(3, 'nsfw 그림').$item(2, '강아지').$item(1, '토끼')
+            .'</channel></rss>')]);
+
+        // Blocked items do not use up max_items; stray commas and spaces block nothing.
+        FeedSource::factory()->create(['blocked_words' => ' 혐), , NSFW,', 'max_items' => 2]);
+        $this->artisan('news:fetch')->assertSuccessful();
+
+        $this->assertSame(['강아지', '고양이'], Post::orderBy('id')->pluck('title')->all());
+    }
+
     public function test_shop_link_is_taken_from_the_post_page(): void
     {
         Sleep::fake();

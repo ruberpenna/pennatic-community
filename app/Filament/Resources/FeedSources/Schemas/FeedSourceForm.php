@@ -31,6 +31,10 @@ class FeedSourceForm
                     ->label(__('Categories to keep'))
                     ->helperText(__('Only feed items in these categories are posted, comma-separated, e.g. "Humor, Original humor". Leave empty to post everything.'))
                     ->maxLength(200),
+                TextInput::make('blocked_words')
+                    ->label(__('Blocked title words'))
+                    ->helperText(__('Items whose title contains any of these words are not posted, comma-separated. Parts of words match too, so avoid short words that appear inside others.'))
+                    ->maxLength(1000),
                 Select::make('format')
                     ->label(__('Format'))
                     ->options(['rss' => __('RSS/Atom')] + ApiFeeds::options())
@@ -69,7 +73,7 @@ class FeedSourceForm
                     ->helperText(__('Use a short interval for fast-moving sources such as hot deals or humor boards.')),
                 TextInput::make('keep_days')
                     ->label(__('Days to keep posts'))
-                    ->helperText(__('Older posts from this source are deleted every night, except pinned ones and those with comments or votes. Leave empty to keep them all.'))
+                    ->helperText(__('Older posts from this source are deleted every night, except pinned ones and those with comments or votes. They can be restored for 30 days, then they are gone for good. Leave empty to keep them all.'))
                     ->numeric()
                     ->integer()
                     ->minValue(1)

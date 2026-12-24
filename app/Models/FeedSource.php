@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Str;
 
 class FeedSource extends Model
 {
@@ -22,6 +23,7 @@ class FeedSource extends Model
         'name',
         'subject',
         'categories',
+        'blocked_words',
         'url',
         'format',
         'is_active',
@@ -81,7 +83,23 @@ class FeedSource extends Model
      */
     public function categoryList(): array
     {
-        return array_values(array_filter(array_map('trim', explode(',', (string) $this->categories))));
+        return self::splitList($this->categories);
+    }
+
+    /**
+     * Whether a title contains one of the blocked words (part of a word counts, case is ignored).
+     */
+    public function blocksTitle(string $title): bool
+    {
+        return Str::contains($title, self::splitList($this->blocked_words), ignoreCase: true);
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function splitList(?string $list): array
+    {
+        return array_values(array_filter(array_map('trim', explode(',', (string) $list)), fn (string $word) => $word !== ''));
     }
 
     public static function intervalLabel(?int $minutes): string

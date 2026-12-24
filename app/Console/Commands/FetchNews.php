@@ -82,6 +82,7 @@ class FetchNews extends Command
             $items = array_filter($items, fn (array $item) => array_intersect($item['categories'] ?? [], $categories) !== []);
         }
 
+        $items = array_filter($items, fn (array $item) => ! $source->blocksTitle($item['title']));
         $items = array_slice(array_values($items), 0, $source->max_items);
         $posted = 0;
         $pagesRead = 0;
