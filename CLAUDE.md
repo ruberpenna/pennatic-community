@@ -39,6 +39,8 @@ php vendor/bin/pint --dirty       # 코드 스타일
 - 운영 `.env`를 고친 뒤에는 `php artisan optimize`를 실행한다.
 - **스케줄러:** 작업 스케줄러 `penna-scheduler`(SYSTEM)가 매분 `schedule:run`을 실행한다. 일정은 `routes/console.php`에 있다.
 - **백업:** 작업 스케줄러 `penna-backup`이 매일 04:30에 `deploy\backup.ps1`을 실행한다. DB, 업로드 파일, `php.ini`가 `G:\penna_backups`와 OneDrive에 저장된다. 이 PC에는 mysqldump가 없으므로 `php artisan db:backup-sql` / `db:restore-sql`을 쓴다.
+- **장애 알림:** 작업 스케줄러 `penna-monitor`가 5분마다 `deploy\monitor.ps1`을 실행해 사이트 접속과 백업을 확인하고 메일을 보낸다. 받는 주소는 `.env`의 `ALERT_EMAIL`(없으면 `MAIL_FROM_ADDRESS`)이다. 이 파일은 UTF-8 BOM을 유지한다.
+- **배포 중복 방지:** `update.bat`은 `storage/framework/deploy.lock`으로 한 번에 하나만 실행된다.
 - **G: 드라이브:** USB 외장하드라 부팅할 때 늦게 잡힌다. 그래서 서비스는 지연 자동 시작으로 두고, 실패하면 60초 뒤 재시작하게 설정했다(`deploy/install-services.ps1`).
 - **PHP 업그레이드:** 업그레이드할 때는 NSSM 서비스 경로, `penna-scheduler` 작업(`deploy/register-scheduler-task.ps1`), deploy 스크립트들, `.claude/launch.json`의 PHP 경로를 함께 바꾼다.
 
@@ -86,6 +88,6 @@ php vendor/bin/pint --dirty       # 코드 스타일
 - [ ] **실시간 채팅:** 보류 중이다. 하게 되면 Laravel Reverb를 검토한다. 레거시 `tbl_chat`은 이관하지 않고 덤프만 보관한다.
 - [ ] **유머 글 선별 한계:** 베스트 글이 아니라 최신 글을 그대로 가져오므로 부적절한 제목이 섞일 수 있다. 필요하면 제목 금지어 필터를 검토한다.
 - [ ] **예전 주소 리다이렉트(선택):** `myhome.pennatic.info`는 DNS에서 지워졌다. 예전 주소로 들어오는 사람을 새 주소로 넘기려면 Cloudflare 레코드와 리다이렉트 규칙이 필요하다.
-- [ ] **DB 서버 3306 포트 제한 확인:** 허용 IP로만 열려 있는지 확인하지 않았다(`docs/redevelopment-plan.md` 0단계).
+- [ ] **DB 서버 3306 포트:** 2026-12-24에 내부에서 공인 IP로 접속해 보니 80·443은 열려 있고 3306은 닫혀 있었다. 외부망에서 직접 확인하지는 않았다. 내부망에서는 열려 있고 `bind_address`는 `0.0.0.0`이다.
 - [ ] **회원 등급 표(선택):** `users.level` 컬럼은 레거시 `mem_emblem`을 옮길 자리로 만들어 두었고 기본값은 1이다. 레거시 회원이 운영자 1명뿐이라 등급 표는 정하지 않았다. 등급 기능을 쓸지는 사용자가 정한다.
 - [ ] **MySQL root 비밀번호:** penna 계정에 SYSTEM_USER 권한이 없어 여기서 바꿀 수 없고, 사용자가 바꾸지 않기로 했다(2026-10-13). 기록용으로만 남긴다.

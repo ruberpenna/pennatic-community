@@ -81,6 +81,25 @@ G:\penna\deploy\update.bat
 
 메일 발송이 실패해도 가입은 완료되고, 회원은 인증 화면에서 메일을 다시 받을 수 있습니다. 실패 기록은 `storage\logs`에 남습니다.
 
+`update.bat`은 한 번에 하나만 실행됩니다. 이미 실행 중이면 아무것도 바꾸지 않고 끝납니다(종료 코드 2).
+
+## 장애 알림
+
+작업 스케줄러 `penna-monitor`(SYSTEM 계정)가 5분마다 `deploy\monitor.ps1`을 실행합니다. PHP가 죽어도 동작하도록 PHP를 쓰지 않습니다.
+
+| 확인 항목 | 메일을 보내는 때 |
+|---|---|
+| 사이트 접속(`APP_URL`) | 연속 3번 실패(약 10~15분) |
+| DB 백업 | 가장 최근 백업이 26시간보다 오래됨 |
+| OneDrive 백업 사본 | 가장 최근 사본이 26시간보다 오래됨 |
+
+- 문제가 계속되면 24시간마다 다시 알리고, 풀리면 복구 메일을 보냅니다.
+- 받는 주소는 `.env`의 `ALERT_EMAIL`입니다. 없으면 `MAIL_FROM_ADDRESS`로 보냅니다.
+- 작업 등록(처음 한 번, 관리자 PowerShell): `powershell -ExecutionPolicy Bypass -File G:\penna\deploy\register-monitor-task.ps1`
+- 시험 메일: `powershell -ExecutionPolicy Bypass -File G:\penna\deploy\monitor.ps1 -TestMail`
+- 기록: `G:\penna\storage\logs\monitor.log` (문제가 있을 때만 남습니다)
+- 이 PC가 꺼지거나 인터넷 또는 G: 드라이브가 끊기면 알림도 보낼 수 없습니다.
+
 ## DB 자동 백업
 
 매일 04:30에 작업 스케줄러(`penna-backup`, SYSTEM 계정)가 `deploy\backup.ps1`을 실행합니다.

@@ -4,7 +4,22 @@ rem -> migrate -> caches -> restart php workers -> maintenance off.
 rem Run from an elevated (administrator) command prompt.
 rem Keep this file ASCII-only with CRLF line endings; cmd.exe misparses UTF-8 text.
 
-cd /d "%~dp0.."
+if "%~1"=="--run" goto :run
+
+rem Only one update at a time: the lock file stays open (and locked) while the block below runs.
+rem The work runs from a temp copy because git pull may replace this file, which cmd.exe reads as it goes.
+rem Keep everything inside the block: cmd.exe has already read it when the pull happens.
+set "PENNA_ROOT=%~dp0.."
+9>"%~dp0..\storage\framework\deploy.lock" (
+    copy /y "%~f0" "%TEMP%\penna-update.bat" >nul && call "%TEMP%\penna-update.bat" --run && exit /b 0
+    exit /b 1
+)
+echo.
+echo Another update is already running. Nothing was changed.
+exit /b 2
+
+:run
+cd /d "%PENNA_ROOT%" || exit /b 1
 set "PATH=G:\php\php-8.4.27;G:\php;C:\Program Files\nodejs;%PATH%"
 
 php artisan down --retry=30 || goto :error
