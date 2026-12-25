@@ -94,11 +94,13 @@ G:\penna\deploy\update.bat
 | OneDrive 백업 사본 | 가장 최근 사본이 26시간보다 오래됨 |
 
 - 문제가 계속되면 24시간마다 다시 알리고, 풀리면 복구 메일을 보냅니다.
+- 사이트가 안 열리면 공유기, 인터넷, NPM PC, 이 PC의 웹 서버, DB PC(3306)를 확인해 추정 원인과 구간별 상태를 메일에 적습니다. NPM 프로그램 자체는 이 PC에서 확인할 수 없어 Cloudflare 오류 번호로 추정합니다.
+- 복구 메일에는 처음 확인된 시각과 추정 원인이 들어갑니다. 인터넷이 끊겨 문제 발생 메일을 못 보냈으면 복구된 뒤에 알립니다.
 - 받는 주소는 `.env`의 `ALERT_EMAIL`입니다. 없으면 `MAIL_FROM_ADDRESS`로 보냅니다.
 - 작업 등록(처음 한 번, 관리자 PowerShell): `powershell -ExecutionPolicy Bypass -File G:\penna\deploy\register-monitor-task.ps1`
 - 시험 메일: `powershell -ExecutionPolicy Bypass -File G:\penna\deploy\monitor.ps1 -TestMail`
 - 기록: `G:\penna\storage\logs\monitor.log` (문제가 있을 때만 남습니다)
-- 이 PC가 꺼지거나 인터넷 또는 G: 드라이브가 끊기면 알림도 보낼 수 없습니다.
+- 이 PC가 꺼지거나 G: 드라이브가 끊기면 알림을 보낼 수 없습니다. 인터넷이 끊긴 동안에는 보낼 수 없고, 다시 연결되면 보냅니다.
 
 ## 보안 취약점 알림
 

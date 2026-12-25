@@ -39,7 +39,7 @@ php vendor/bin/pint --dirty       # 코드 스타일
 - 운영 `.env`를 고친 뒤에는 `php artisan optimize`를 실행한다.
 - **스케줄러:** 작업 스케줄러 `penna-scheduler`(SYSTEM)가 매분 `schedule:run`을 실행한다. 일정은 `routes/console.php`에 있다.
 - **백업:** 작업 스케줄러 `penna-backup`이 매일 04:30에 `deploy\backup.ps1`을 실행한다. DB, 업로드 파일, `php.ini`가 `G:\penna_backups`와 OneDrive에 저장된다. 이 PC에는 mysqldump가 없으므로 `php artisan db:backup-sql` / `db:restore-sql`을 쓴다.
-- **장애 알림:** 작업 스케줄러 `penna-monitor`가 5분마다 `deploy\monitor.ps1`을 실행해 사이트 접속과 백업을 확인하고 메일을 보낸다. 받는 주소는 `.env`의 `ALERT_EMAIL`(없으면 `MAIL_FROM_ADDRESS`)이다. 이 파일은 UTF-8 BOM을 유지한다.
+- **장애 알림:** 작업 스케줄러 `penna-monitor`가 5분마다 `deploy\monitor.ps1`을 실행해 사이트 접속과 백업을 확인하고 메일을 보낸다. 사이트가 안 열리면 끊긴 구간(공유기, 인터넷, NPM PC, 웹 서버, DB PC)도 찾아 적는다. 받는 주소는 `.env`의 `ALERT_EMAIL`(없으면 `MAIL_FROM_ADDRESS`)이다. 이 파일은 UTF-8 BOM을 유지한다.
 - **보안 취약점 알림:** 매주 월요일 09:10에 `security:check`가 PHP·npm 패키지 취약점과 PHP 새 버전을 확인하고, 있거나 검사에 실패하면 같은 주소로 메일을 보낸다. 업데이트는 하지 않는다.
 - **배포 중복 방지:** `update.bat`은 `storage/framework/deploy.lock`으로 한 번에 하나만 실행된다.
 - **G: 드라이브:** USB 외장하드라 부팅할 때 늦게 잡힌다. 그래서 서비스는 지연 자동 시작으로 두고, 실패하면 60초 뒤 재시작하게 설정했다(`deploy/install-services.ps1`).
