@@ -100,6 +100,17 @@ G:\penna\deploy\update.bat
 - 기록: `G:\penna\storage\logs\monitor.log` (문제가 있을 때만 남습니다)
 - 이 PC가 꺼지거나 인터넷 또는 G: 드라이브가 끊기면 알림도 보낼 수 없습니다.
 
+## 보안 취약점 알림
+
+매주 월요일 09:10에 `php artisan security:check`가 PHP 패키지(composer audit), npm 패키지(npm audit), PHP 새 버전(php.net)을 확인합니다. 일정은 `routes\console.php`에 있고 `penna-scheduler`가 실행합니다.
+
+- 취약점이나 PHP 새 버전이 있거나 검사 자체가 실패하면 메일을 보냅니다. 이상이 없으면 보내지 않습니다. 해결할 때까지 매주 다시 알립니다.
+- 받는 주소는 장애 알림과 같습니다(`ALERT_EMAIL`, 없으면 `MAIL_FROM_ADDRESS`).
+- 결과만 보기: `php artisan security:check --dry-run`
+- 이상이 없어도 메일 받기(시험용): `php artisan security:check --always`
+- 알리기만 하고 업데이트는 하지 않습니다.
+- 월요일 09:10에 이 PC가 꺼져 있으면 그 주는 건너뜁니다.
+
 ## DB 자동 백업
 
 매일 04:30에 작업 스케줄러(`penna-backup`, SYSTEM 계정)가 `deploy\backup.ps1`을 실행합니다.

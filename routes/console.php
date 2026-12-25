@@ -18,3 +18,6 @@ Schedule::command('posts:prune-images')->dailyAt('04:15');
 
 // After the 04:30 backup, so the last dump still has the posts.
 Schedule::command('posts:prune-feeds')->dailyAt('05:00')->withoutOverlapping();
+
+// Known vulnerabilities and PHP updates, mailed to the operator only when there is something to do.
+Schedule::command('security:check')->weeklyOn(1, '09:10');

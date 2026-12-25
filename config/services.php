@@ -29,6 +29,13 @@ return [
         'key' => env('YOUTUBE_API_KEY'),
     ],
 
+    // Weekly security:check (vulnerable packages, PHP updates). Mails MAIL_FROM_ADDRESS when ALERT_EMAIL is empty.
+    'security_check' => [
+        'mail_to' => env('ALERT_EMAIL'),
+        'composer' => env('COMPOSER_PHAR', dirname(PHP_BINARY, 2).'/composer.phar'),
+        'npm' => env('NPM_PATH', 'C:\\Program Files\\nodejs\\npm.cmd'),
+    ],
+
     'resend' => [
         'key' => env('RESEND_KEY'),
     ],

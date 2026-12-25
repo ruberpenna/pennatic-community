@@ -15,7 +15,7 @@
 - Laravel 12, Livewire 4 / Volt, Flux UI, Filament v5(`/admin`, 운영자 전용), Tailwind v4
 - 에디터는 Trix를 쓰고, 본문은 mews/purifier `'post'` 프로필로 정리한다. 외부 이미지는 막는다.
 - 번역은 `lang/ko.json`을 직접 관리한다. 새 문구를 추가하면 키도 함께 넣는다.
-- 테스트는 PHPUnit(`tests/Feature`)이다. 2026-12-25 기준 141개가 통과하고, 전체 실행에 약 3분 걸린다(CPU가 바쁘면 더 걸린다). 나눠서 동시에 돌릴 때는 묶음마다 `VIEW_COMPILED_PATH`를 다르게 준다. 같으면 화면 캐시 파일이 충돌해 실패한다.
+- 테스트는 PHPUnit(`tests/Feature`)이다. 2026-12-25 기준 148개가 통과하고, 전체 실행에 약 3분 걸린다(CPU가 바쁘면 더 걸린다). 나눠서 동시에 돌릴 때는 묶음마다 `VIEW_COMPILED_PATH`를 다르게 준다. 같으면 화면 캐시 파일이 충돌해 실패한다.
 - 로그인은 아이디(username)와 비밀번호로 한다. 닉네임은 `users.name`이다. 이메일 인증은 필수다.
 
 ## 개발
@@ -40,6 +40,7 @@ php vendor/bin/pint --dirty       # 코드 스타일
 - **스케줄러:** 작업 스케줄러 `penna-scheduler`(SYSTEM)가 매분 `schedule:run`을 실행한다. 일정은 `routes/console.php`에 있다.
 - **백업:** 작업 스케줄러 `penna-backup`이 매일 04:30에 `deploy\backup.ps1`을 실행한다. DB, 업로드 파일, `php.ini`가 `G:\penna_backups`와 OneDrive에 저장된다. 이 PC에는 mysqldump가 없으므로 `php artisan db:backup-sql` / `db:restore-sql`을 쓴다.
 - **장애 알림:** 작업 스케줄러 `penna-monitor`가 5분마다 `deploy\monitor.ps1`을 실행해 사이트 접속과 백업을 확인하고 메일을 보낸다. 받는 주소는 `.env`의 `ALERT_EMAIL`(없으면 `MAIL_FROM_ADDRESS`)이다. 이 파일은 UTF-8 BOM을 유지한다.
+- **보안 취약점 알림:** 매주 월요일 09:10에 `security:check`가 PHP·npm 패키지 취약점과 PHP 새 버전을 확인하고, 있거나 검사에 실패하면 같은 주소로 메일을 보낸다. 업데이트는 하지 않는다.
 - **배포 중복 방지:** `update.bat`은 `storage/framework/deploy.lock`으로 한 번에 하나만 실행된다.
 - **G: 드라이브:** USB 외장하드라 부팅할 때 늦게 잡힌다. 그래서 서비스는 지연 자동 시작으로 두고, 실패하면 60초 뒤 재시작하게 설정했다(`deploy/install-services.ps1`).
 - **PHP 업그레이드:** 업그레이드할 때는 NSSM 서비스 경로, `penna-scheduler` 작업(`deploy/register-scheduler-task.ps1`), deploy 스크립트들, `.claude/launch.json`의 PHP 경로를 함께 바꾼다.
@@ -57,7 +58,7 @@ php vendor/bin/pint --dirty       # 코드 스타일
 - **현재 출처:**
   - 소식 > 뉴스: 연합·한경·ZDNet 등 RSS와 환율
   - 게임: 인벤·루리웹 게임뉴스·게임메카 RSS, Epic, Steam
-  - 핫딜: 뽐뿌·루리웹 1시간마다, 판매처 링크 포함
+  - 핫딜: 뽐뿌·루리웹 1시간마다, 판매처 링크 포함, 30일 보관(2026-12-25부터)
   - 유튜브(#6): 침착맨 3시간마다
   - 유머 그룹 > 유머(#7, 탭 루리웹): 루리웹 유게 RSS, 분류 "유머, 자작유머"만, 30분마다 최대 10개, 30일 보관
   - 취미 그룹(2026-12-24 추가, 모두 매일 08:00, 출처마다 최대 10개, 30일 보관):
