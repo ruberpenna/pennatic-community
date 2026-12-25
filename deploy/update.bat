@@ -20,7 +20,7 @@ exit /b 2
 
 :run
 cd /d "%PENNA_ROOT%" || exit /b 1
-set "PATH=G:\php\php-8.4.27;G:\php;C:\Program Files\nodejs;%PATH%"
+set "PATH=G:\php\php-8.4.29;G:\php;C:\Program Files\nodejs;%PATH%"
 
 php artisan down --retry=30 || goto :error
 git pull --ff-only || goto :up_error

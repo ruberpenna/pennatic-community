@@ -12,7 +12,7 @@
 |---|---|
 | 운영 코드 | `G:\penna` (GitHub `ruberpenna/pennatic-community`의 clone) |
 | 개발 코드 | `G:\pennaticComm` |
-| PHP / Composer | `G:\php\php-8.4.27`, `G:\php\composer.bat` |
+| PHP / Composer | `G:\php\php-8.4.29`, `G:\php\composer.bat` |
 | nginx | `G:\nginx\nginx-1.29.1` (설정은 `deploy\nginx.conf`가 복사됨, 원본은 `conf\nginx.conf.orig`) |
 | 서비스 | `penna-php-1`, `penna-php-2`, `penna-nginx` (NSSM, 자동 시작) |
 | 로그 | `G:\penna\storage\logs` (앱), `storage\logs\services` (서비스), `G:\nginx\nginx-1.29.1\logs` |
@@ -122,4 +122,4 @@ G:\penna\deploy\update.bat
 3. 파일: `G:\penna_backups\files\private`, `files\public`을 `G:\penna\storage\app\` 아래로 복사
 4. `php artisan up`
 
-`G:\php`가 지워졌을 때: windows.php.net에서 같은 버전의 NTS x64 zip을 받아 `G:\php\php-8.4.27`에 풀고, 백업한 `php.ini`를 넣습니다. `G:\php\composer.phar`(getcomposer.org)와 `G:\php\extras\ssl\cacert.pem`(curl.se)도 받은 뒤 `penna-php-1`, `penna-php-2` 서비스를 재시작합니다.
+`G:\php`가 지워졌을 때: windows.php.net에서 같은 버전의 NTS x64 zip을 받아 `G:\php\php-8.4.29`에 풀고, 백업한 `php.ini`를 넣습니다. `G:\php\composer.phar`(getcomposer.org)와 `G:\php\extras\ssl\cacert.pem`(curl.se)도 받은 뒤 `penna-php-1`, `penna-php-2` 서비스를 재시작합니다.

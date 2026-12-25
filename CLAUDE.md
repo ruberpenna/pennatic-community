@@ -22,7 +22,7 @@
 
 - 개발 코드는 `G:\pennaticComm`이다(sqlite). 레거시 코드는 `legacy/`에 있다.
 - 로컬 서버는 `.claude/launch.json`의 `penna` 설정을 쓴다(포트 8010, 8000은 블로그가 사용).
-- PHP는 `G:\php\php-8.4.27`, Composer는 `G:\php\composer.bat`이다.
+- PHP는 `G:\php\php-8.4.29`, Composer는 `G:\php\composer.bat`이다.
 
 ```
 php vendor/bin/phpunit            # 전체 테스트
@@ -72,7 +72,7 @@ php vendor/bin/pint --dirty       # 코드 스타일
 - 레거시 데이터 이관(운영자 1명, 폴더 1개, 공지 6건)과 운영 배포
 - 보안 조치:
   - 노출된 레거시 DB 계정 비밀번호를 교체했다.
-  - PHP 8.4.27로 올렸다(PHP2Shell CVE-2026-109618/109619 대응). 두 php.ini 모두 `session.upload_progress.enabled=Off`로 설정했다.
+  - PHP를 8.4.29로 올렸다(2026-12-25 보안 업데이트, 그전에는 8.4.27에서 PHP2Shell CVE-2026-109618/109619 대응). 두 php.ini 모두 `session.upload_progress.enabled=Off`로 설정했다.
 - 태블릿 화면용 페이지 번호를 간소화했다. 페이지 링크를 줄이고 요약은 아래 줄로 옮겼다.
 - 피드 자동 게시:
   - RSS 출처를 14개 추가했다.
