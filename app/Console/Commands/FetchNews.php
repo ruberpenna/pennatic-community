@@ -42,7 +42,7 @@ class FetchNews extends Command
         $sources = match (true) {
             (bool) $this->option('source') => FeedSource::with('board')->whereKey($this->option('source'))->get(),
             (bool) $this->option('frequent') => FeedSource::with('board')->frequent()->get()->filter->isDue(),
-            // Daily sources not yet fetched today; the hourly catch-up runs pick up any missed at 08:00.
+            // Daily sources not yet fetched today; the hourly catch-up runs pick up any missed or failed at 08:00.
             default => FeedSource::with('board')->daily()->notFetchedToday()->get(),
         };
 

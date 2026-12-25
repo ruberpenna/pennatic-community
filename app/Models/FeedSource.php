@@ -36,7 +36,7 @@ class FeedSource extends Model
     /** Choices for fetch_interval_minutes; null means once a day at DAILY_AT. */
     public const INTERVALS = [10, 30, 60, 120, 180, 360, 720];
 
-    /** When daily sources are fetched; later hourly runs catch up on any that were missed. */
+    /** When daily sources are fetched; later hourly runs catch up on any that were missed or failed. */
     public const DAILY_AT = '08:00';
 
     /**
@@ -56,14 +56,16 @@ class FeedSource extends Model
     }
 
     /**
-     * Sources not fetched since today's DAILY_AT, e.g. because the DB server was down at that time.
+     * Sources not fetched since today's DAILY_AT, e.g. because the DB server was down at that time,
+     * and those whose last fetch failed.
      *
      * @param  Builder<FeedSource>  $query
      */
     public function scopeNotFetchedToday(Builder $query): void
     {
         $query->where(fn (Builder $query) => $query->whereNull('last_fetched_at')
-            ->orWhere('last_fetched_at', '<', today()->setTimeFromTimeString(self::DAILY_AT)));
+            ->orWhere('last_fetched_at', '<', today()->setTimeFromTimeString(self::DAILY_AT))
+            ->orWhereNotNull('last_error'));
     }
 
     /**

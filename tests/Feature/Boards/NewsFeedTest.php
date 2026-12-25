@@ -188,6 +188,32 @@ class NewsFeedTest extends TestCase
         $this->assertSame(0, Post::where('board_id', $done->board_id)->count());
     }
 
+    public function test_a_failed_daily_source_is_retried_on_the_next_hourly_run(): void
+    {
+        Http::fake([
+            'flaky.example.test/*' => Http::sequence()->push('', 500)->push(self::RSS),
+            '*' => Http::response(self::RSS),
+        ]);
+        $this->travelTo(now()->setTime(8, 0));
+
+        $flaky = FeedSource::factory()->create(['url' => 'https://flaky.example.test/rss']);
+        $fine = FeedSource::factory()->create();
+
+        $this->artisan('news:fetch')->assertFailed();
+        $this->assertSame(0, Post::where('board_id', $flaky->board_id)->count());
+
+        $this->travelTo(now()->setTime(9, 0));
+        $this->artisan('news:fetch')->assertSuccessful();
+        $this->assertSame(2, Post::where('board_id', $flaky->board_id)->count());
+        $this->assertNull($flaky->refresh()->last_error);
+        $this->assertSame(8, $fine->refresh()->last_fetched_at->hour); // not fetched again
+
+        // Once it has worked, it waits for the next day like the others.
+        $this->travelTo(now()->setTime(10, 0));
+        $this->artisan('news:fetch')->assertSuccessful();
+        $this->assertSame(9, $flaky->refresh()->last_fetched_at->hour);
+    }
+
     public function test_old_posts_are_pruned_unless_someone_reacted(): void
     {
         $source = FeedSource::factory()->create(['keep_days' => 30]);

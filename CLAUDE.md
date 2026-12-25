@@ -15,7 +15,7 @@
 - Laravel 12, Livewire 4 / Volt, Flux UI, Filament v5(`/admin`, 운영자 전용), Tailwind v4
 - 에디터는 Trix를 쓰고, 본문은 mews/purifier `'post'` 프로필로 정리한다. 외부 이미지는 막는다.
 - 번역은 `lang/ko.json`을 직접 관리한다. 새 문구를 추가하면 키도 함께 넣는다.
-- 테스트는 PHPUnit(`tests/Feature`)이다. 2026-12-24 기준 140개가 통과하고, 전체 실행에 약 3분 걸린다(CPU가 바쁘면 더 걸린다). 나눠서 동시에 돌릴 때는 묶음마다 `VIEW_COMPILED_PATH`를 다르게 준다. 같으면 화면 캐시 파일이 충돌해 실패한다.
+- 테스트는 PHPUnit(`tests/Feature`)이다. 2026-12-25 기준 141개가 통과하고, 전체 실행에 약 3분 걸린다(CPU가 바쁘면 더 걸린다). 나눠서 동시에 돌릴 때는 묶음마다 `VIEW_COMPILED_PATH`를 다르게 준다. 같으면 화면 캐시 파일이 충돌해 실패한다.
 - 로그인은 아이디(username)와 비밀번호로 한다. 닉네임은 `users.name`이다. 이메일 인증은 필수다.
 
 ## 개발
@@ -49,7 +49,7 @@ php vendor/bin/pint --dirty       # 코드 스타일
 - 관리자 > 피드 출처에서 관리한다. 글은 봇 계정 `newsbot`이 올린다. 관련 코드는 `app/Console/Commands/FetchNews.php`, `app/Support/FeedReader.php`, `app/Support/ApiFeeds.php`에 있다.
 - **형식:** RSS/Atom, 그리고 키 없이 쓰는 공개 API 세 가지(Epic 무료 게임, Steam 특가, 환율 Frankfurter)가 있다. 유튜브 채널은 YouTube Data API를 쓰므로 `.env`에 `YOUTUBE_API_KEY`가 필요하다.
 - **주기:**
-  - 주기가 없는 출처는 매일 08:00에 가져온다. 서버나 DB가 꺼져 08:00을 놓치면 그날 매시 정각 실행에서 따라잡는다.
+  - 주기가 없는 출처는 매일 08:00에 가져온다. 서버나 DB가 꺼져 08:00을 놓치거나 수집에 실패한 출처는 그날 매시 정각 실행에서 다시 가져온다.
   - 주기가 있는 출처는 `fetch_interval_minutes` 값을 따른다. 고를 수 있는 값은 10분, 30분, 1/2/3/6/12시간이다. 5분마다 확인해서 주기가 지난 출처만 가져온다.
 - **필터:** `categories`(가져올 분류)를 설정하면 피드의 `<category>`가 일치하는 글만 올린다. `max_items`는 실행 한 번에 올릴 최신 글 수다.
 - **제목 금지어:** `blocked_words`(쉼표 구분)가 제목에 들어간 글은 올리지 않는다. 부분 일치라서 `야한`("해야한다"), `한녀`("위험한녀석") 같은 단어는 넣지 않는다.
